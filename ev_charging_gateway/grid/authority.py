@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from database import (
+from grid.database import (
     initialize_database, zone_exists, get_all_zones,
     register_franchise, get_franchise, update_franchise_balance, deactivate_franchise,
     register_ev_owner, get_ev_owner_by_vmid, get_ev_owner_by_uid, update_ev_owner_balance,
