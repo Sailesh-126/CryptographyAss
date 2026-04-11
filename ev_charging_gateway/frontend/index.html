@@ -1,1668 +1,455 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EV Charging Payment Gateway — Cryptography Demo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-/* ── RESET & BASE ─────────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EV Charging Payment Gateway — Cryptography Demo</title>
 
-:root {
-  --bg:        #05080f;
-  --bg2:       #0a0f1c;
-  --bg3:       #0f1629;
-  --border:    #1a2540;
-  --border2:   #243050;
-  --green:     #00ff9d;
-  --green2:    #00cc7a;
-  --blue:      #00b4ff;
-  --blue2:     #0080cc;
-  --amber:     #ffb300;
-  --red:       #ff4466;
-  --purple:    #9b59ff;
-  --text:      #c8d8f0;
-  --text-dim:  #5a7090;
-  --text-mono: #88aacc;
-  --mono: 'Space Mono', monospace;
-  --sans: 'Syne', sans-serif;
-  --glow-g: 0 0 12px rgba(0,255,157,0.4);
-  --glow-b: 0 0 12px rgba(0,180,255,0.4);
-  --glow-a: 0 0 12px rgba(255,179,0,0.4);
-}
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-html { scroll-behavior: smooth; }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.6;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-/* ── SCROLLBAR ────────────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg2); }
-::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
-
-/* ── GRID LAYOUT ──────────────────────────────────────────────────────────── */
-.layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  grid-template-rows: 56px 1fr;
-  height: 100vh;
-}
-
-/* ── HEADER ───────────────────────────────────────────────────────────────── */
-header {
-  grid-column: 1 / -1;
-  background: var(--bg2);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 24px;
-  position: sticky; top: 0; z-index: 100;
-}
-header .logo {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--green);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-header .logo span { color: var(--text-dim); }
-header .tagline {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--text-dim);
-  margin-left: auto;
-  letter-spacing: .08em;
-}
-.status-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--green);
-  box-shadow: var(--glow-g);
-  animation: pulse 2s infinite;
-}
-@keyframes pulse {
-  0%,100% { opacity:1; } 50% { opacity:.4; }
-}
-
-/* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
-nav {
-  background: var(--bg2);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  padding: 16px 0;
-}
-.nav-section {
-  padding: 6px 16px 2px;
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--text-dim);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 20px;
-  cursor: pointer;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-dim);
-  letter-spacing: .04em;
-  transition: all .15s;
-  border-left: 2px solid transparent;
-  user-select: none;
-}
-.nav-item:hover { color: var(--text); background: var(--bg3); }
-.nav-item.active {
-  color: var(--green);
-  border-left-color: var(--green);
-  background: rgba(0,255,157,.04);
-}
-.nav-item .icon { font-size: 14px; width: 18px; text-align: center; }
-
-/* ── MAIN ─────────────────────────────────────────────────────────────────── */
-main {
-  overflow-y: auto;
-  padding: 28px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-/* ── VIEWS (tabs) ─────────────────────────────────────────────────────────── */
-.view { display: none; animation: fadeIn .2s ease; }
-.view.active { display: block; }
-@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; } }
-
-/* ── PAGE TITLE ───────────────────────────────────────────────────────────── */
-.page-title {
-  font-family: var(--sans);
-  font-size: 22px;
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 4px;
-  letter-spacing: -.01em;
-}
-.page-sub {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-dim);
-  margin-bottom: 24px;
-  letter-spacing: .05em;
-}
-
-/* ── CARDS ────────────────────────────────────────────────────────────────── */
-.card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 16px;
-}
-.card-title {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--blue);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  margin-bottom: 14px;
-  display: flex; align-items: center; gap: 8px;
-}
-.card-title::before {
-  content: '';
-  display: inline-block;
-  width: 3px; height: 12px;
-  background: var(--blue);
-  border-radius: 2px;
-}
-
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
-
-/* ── FORM ELEMENTS ────────────────────────────────────────────────────────── */
-.field { margin-bottom: 12px; }
-.field label {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  margin-bottom: 5px;
-}
-.field input, .field select {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--border2);
-  border-radius: 5px;
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 12px;
-  padding: 8px 11px;
-  outline: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-.field input:focus, .field select:focus {
-  border-color: var(--blue2);
-  box-shadow: 0 0 0 2px rgba(0,180,255,.15);
-}
-.field select option { background: var(--bg3); }
-
-/* ── BUTTONS ──────────────────────────────────────────────────────────────── */
-button {
-  cursor: pointer; border: none; border-radius: 5px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
-  padding: 9px 18px; transition: all .15s; text-transform: uppercase;
-}
-.btn-green {
-  background: var(--green); color: #000; font-weight: 700;
-}
-.btn-green:hover { background: #33ffb3; box-shadow: var(--glow-g); }
-.btn-blue {
-  background: var(--blue); color: #000; font-weight: 700;
-}
-.btn-blue:hover { background: #33ccff; box-shadow: var(--glow-b); }
-.btn-amber {
-  background: var(--amber); color: #000; font-weight: 700;
-}
-.btn-amber:hover { background: #ffc733; box-shadow: var(--glow-a); }
-.btn-ghost {
-  background: transparent; color: var(--text-dim);
-  border: 1px solid var(--border2);
-}
-.btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
-.btn-red {
-  background: transparent; color: var(--red);
-  border: 1px solid rgba(255,68,102,.4);
-}
-.btn-red:hover { background: rgba(255,68,102,.1); border-color: var(--red); }
-button:disabled { opacity: .4; cursor: not-allowed; }
-
-/* ── CRYPTO PANEL ─────────────────────────────────────────────────────────── */
-.crypto-panel {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 14px;
-  margin-top: 14px;
-  font-family: var(--mono);
-  font-size: 11px;
-}
-.crypto-panel-header {
-  color: var(--amber);
-  font-size: 10px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-  display: flex; align-items: center; gap: 6px;
-}
-.crypto-panel-header::before {
-  content: '🔐'; font-size: 12px;
-}
-.crypto-row {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 6px 10px;
-  margin-bottom: 6px;
-  align-items: start;
-}
-.crypto-key { color: var(--text-dim); font-size: 10px; padding-top: 1px; }
-.crypto-val {
-  color: var(--green);
-  word-break: break-all;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.crypto-val.blue  { color: var(--blue); }
-.crypto-val.amber { color: var(--amber); }
-.crypto-val.white { color: #fff; }
-.crypto-val.dim   { color: var(--text-dim); }
-
-/* ── ASCON STATE VISUALIZER ───────────────────────────────────────────────── */
-.state-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin: 10px 0;
-}
-.state-word {
-  background: var(--bg3);
-  border: 1px solid var(--border2);
-  border-radius: 4px;
-  padding: 6px 8px;
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--purple);
-  text-align: center;
-  word-break: break-all;
-  line-height: 1.4;
-}
-.state-word .label {
-  display: block;
-  color: var(--text-dim);
-  font-size: 8px;
-  margin-bottom: 3px;
-}
-
-/* ── QR CODE ──────────────────────────────────────────────────────────────── */
-#qr-display {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  border-radius: 8px;
-  padding: 20px;
-  min-height: 220px;
-  position: relative;
-}
-#qr-display canvas { display: block; }
-.qr-placeholder {
-  color: #aaa;
-  font-family: 'Space Mono', monospace;
-  font-size: 12px;
-  text-align: center;
-}
-.qr-scan-overlay {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  border-radius: 8px;
-  background: rgba(0,255,157,.12);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0;
-  transition: opacity .4s;
-  pointer-events: none;
-}
-.qr-scan-overlay.scanning { opacity: 1; animation: scanline 1.2s linear infinite; }
-@keyframes scanline {
-  0% { background: linear-gradient(to bottom, transparent 0%, rgba(0,255,157,.2) 49%, rgba(0,255,157,.35) 50%, transparent 51%); background-position-y: -100%; }
-  100% { background: linear-gradient(to bottom, transparent 0%, rgba(0,255,157,.2) 49%, rgba(0,255,157,.35) 50%, transparent 51%); background-position-y: 200%; }
-}
-
-/* ── PAYMENT STEPS ────────────────────────────────────────────────────────── */
-.pay-steps { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
-.pay-step {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 10px 14px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  transition: all .3s;
-  opacity: .4;
-}
-.pay-step.active { opacity: 1; border-color: var(--amber); }
-.pay-step.ok     { opacity: 1; border-color: var(--green); }
-.pay-step.fail   { opacity: 1; border-color: var(--red); }
-.pay-step .step-num {
-  width: 22px; height: 22px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 700; flex-shrink: 0;
-  background: var(--border2); color: var(--text-dim);
-}
-.pay-step.active .step-num { background: var(--amber); color: #000; }
-.pay-step.ok .step-num     { background: var(--green); color: #000; }
-.pay-step.fail .step-num   { background: var(--red);   color: #fff; }
-.pay-step .step-info .step-label { color: var(--text); margin-bottom: 2px; }
-.pay-step .step-info .step-detail { color: var(--text-dim); font-size: 10px; word-break: break-all; }
-
-/* ── BLOCKCHAIN ───────────────────────────────────────────────────────────── */
-.block-chain { display: flex; flex-direction: column; gap: 0; }
-.block-item {
-  position: relative;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 14px;
-  margin-bottom: 0;
-  transition: border-color .2s;
-}
-.block-item:hover { border-color: var(--border2); }
-.block-item.refund { border-left: 3px solid var(--amber); }
-.block-item.success { border-left: 3px solid var(--green); }
-.block-connector {
-  width: 2px; height: 16px;
-  background: var(--border2);
-  margin: 0 auto;
-}
-.block-header {
-  display: flex; align-items: center; gap: 10px;
-  margin-bottom: 10px;
-}
-.block-num {
-  font-family: var(--mono); font-size: 10px;
-  color: var(--text-dim);
-}
-.block-status {
-  padding: 2px 8px; border-radius: 3px;
-  font-family: var(--mono); font-size: 9px; font-weight: 700;
-  letter-spacing: .08em;
-}
-.block-status.success { background: rgba(0,255,157,.15); color: var(--green); }
-.block-status.refund  { background: rgba(255,179,0,.15);  color: var(--amber); }
-.block-fields {
-  display: grid; grid-template-columns: 100px 1fr;
-  gap: 3px 10px; font-family: var(--mono); font-size: 10px;
-}
-.block-fields .k { color: var(--text-dim); }
-.block-fields .v { color: var(--text-mono); word-break: break-all; }
-.block-fields .v.hash { color: var(--purple); }
-.block-fields .v.green { color: var(--green); }
-.chain-valid {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--mono); font-size: 11px;
-  padding: 5px 12px; border-radius: 4px;
-  margin-bottom: 16px;
-}
-.chain-valid.ok   { background: rgba(0,255,157,.1); color: var(--green); border: 1px solid rgba(0,255,157,.3); }
-.chain-valid.fail { background: rgba(255,68,102,.1); color: var(--red);   border: 1px solid rgba(255,68,102,.3); }
-
-/* ── QUANTUM PANEL ────────────────────────────────────────────────────────── */
-.shor-steps { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
-.shor-step {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 12px 14px;
-  font-family: var(--mono);
-  font-size: 11px;
-  opacity: 0;
-  transform: translateX(-12px);
-  transition: opacity .4s, transform .4s;
-}
-.shor-step.visible { opacity: 1; transform: none; }
-.shor-step .s-label {
-  color: var(--blue); font-size: 10px; letter-spacing: .08em;
-  margin-bottom: 5px; text-transform: uppercase;
-}
-.shor-step .s-detail { color: var(--text); margin-bottom: 3px; }
-.shor-step .s-math { color: var(--purple); font-size: 10px; }
-
-/* ── TOAST ────────────────────────────────────────────────────────────────── */
-#toast-container {
-  position: fixed; bottom: 24px; right: 24px;
-  display: flex; flex-direction: column-reverse; gap: 8px;
-  z-index: 999;
-  pointer-events: none;
-}
-.toast {
-  background: var(--bg2);
-  border-radius: 6px;
-  padding: 10px 16px;
-  font-family: var(--mono); font-size: 11px;
-  border-left: 3px solid var(--green);
-  box-shadow: 0 4px 24px rgba(0,0,0,.6);
-  max-width: 320px;
-  animation: toastIn .3s ease, toastOut .3s ease 2.8s forwards;
-  pointer-events: auto;
-}
-.toast.error { border-left-color: var(--red); color: var(--red); }
-.toast.warn  { border-left-color: var(--amber); color: var(--amber); }
-@keyframes toastIn  { from { opacity:0; transform:translateX(20px); } }
-@keyframes toastOut { to   { opacity:0; transform:translateX(20px); } }
-
-/* ── BADGES ───────────────────────────────────────────────────────────────── */
-.badge {
-  display: inline-block;
-  padding: 2px 8px; border-radius: 3px;
-  font-family: var(--mono); font-size: 9px; font-weight: 700;
-  letter-spacing: .08em; text-transform: uppercase;
-}
-.badge-green { background: rgba(0,255,157,.15); color: var(--green); }
-.badge-blue  { background: rgba(0,180,255,.15); color: var(--blue); }
-.badge-amber { background: rgba(255,179,0,.15);  color: var(--amber); }
-.badge-red   { background: rgba(255,68,102,.15); color: var(--red); }
-.badge-purple{ background: rgba(155,89,255,.15); color: var(--purple); }
-
-/* ── MISC ─────────────────────────────────────────────────────────────────── */
-.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-.mono { font-family: var(--mono); }
-.small { font-size: 11px; }
-.dim { color: var(--text-dim); }
-.green { color: var(--green); }
-.blue  { color: var(--blue);  }
-.amber { color: var(--amber); }
-.red   { color: var(--red);   }
-.white { color: #fff; }
-
-.info-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 0; border-bottom: 1px solid var(--border);
-  font-family: var(--mono); font-size: 11px;
-}
-.info-row:last-child { border-bottom: none; }
-.info-row .label { color: var(--text-dim); }
-.info-row .value { color: var(--text); }
-
-.tabs { display: flex; gap: 4px; margin-bottom: 16px; }
-.tab-btn {
-  padding: 6px 14px; background: var(--bg3); border: 1px solid var(--border);
-  border-radius: 4px; font-family: var(--mono); font-size: 10px;
-  color: var(--text-dim); cursor: pointer; letter-spacing: .06em;
-  transition: all .15s;
-}
-.tab-btn:hover { color: var(--text); }
-.tab-btn.active { background: var(--bg2); border-color: var(--blue); color: var(--blue); }
-
-.spinner {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid var(--border2);
-  border-top-color: var(--green);
-  animation: spin .8s linear infinite;
-  display: inline-block; vertical-align: middle; margin-right: 6px;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Overview cards */
-.overview-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-bottom: 24px;
-}
-.overview-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
-}
-.overview-card .ov-label {
-  font-family: var(--mono); font-size: 9px;
-  color: var(--text-dim); letter-spacing: .12em;
-  text-transform: uppercase; margin-bottom: 8px;
-}
-.overview-card .ov-value {
-  font-family: var(--mono); font-size: 22px;
-  font-weight: 700; color: #fff;
-}
-.overview-card .ov-sub {
-  font-family: var(--mono); font-size: 10px; color: var(--text-dim);
-  margin-top: 4px;
-}
-
-/* Attack success animation */
-.attack-banner {
-  background: rgba(255,68,102,.08);
-  border: 1px solid rgba(255,68,102,.3);
-  border-radius: 6px;
-  padding: 14px 18px;
-  font-family: var(--mono);
-  text-align: center;
-  margin-top: 14px;
-  display: none;
-}
-.attack-banner.show { display: block; }
-.attack-banner .ab-title {
-  font-size: 14px; color: var(--red); font-weight: 700; margin-bottom: 6px;
-}
-.attack-banner .ab-text { font-size: 11px; color: var(--text); }
-.attack-banner .ab-recovered {
-  font-size: 16px; color: var(--green); margin: 10px 0 6px;
-  word-break: break-all;
-}
-</style>
+  <!-- App styles -->
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="layout">
 
-<!-- ── HEADER ──────────────────────────────────────────────────────────────── -->
-<header>
-  <div class="status-dot"></div>
-  <div class="logo">EV<span>/</span>CHARGE<span> · </span>GATEWAY</div>
-  <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-left:8px;">
-    BITS F463 · Post-Quantum + LWC + Blockchain
-  </div>
-  <div class="tagline" id="header-status">API: connecting...</div>
-</header>
-
-<!-- ── NAV ─────────────────────────────────────────────────────────────────── -->
-<nav>
-  <div class="nav-section">System</div>
-  <div class="nav-item active" data-view="overview">
-    <span class="icon">◈</span> Overview
-  </div>
-
-  <div class="nav-section" style="margin-top:10px;">Grid Authority</div>
-  <div class="nav-item" data-view="franchise">
-    <span class="icon">⬡</span> Franchise
-  </div>
-  <div class="nav-item" data-view="owner">
-    <span class="icon">◉</span> EV Owner
-  </div>
-
-  <div class="nav-section" style="margin-top:10px;">Charging Station</div>
-  <div class="nav-item" data-view="kiosk">
-    <span class="icon">▣</span> Kiosk Setup
-  </div>
-  <div class="nav-item" data-view="payment">
-    <span class="icon">⚡</span> Payment Flow
-  </div>
-
-  <div class="nav-section" style="margin-top:10px;">Ledger</div>
-  <div class="nav-item" data-view="blockchain">
-    <span class="icon">⛓</span> Blockchain
-  </div>
-  <div class="nav-item" data-view="logs">
-    <span class="icon">◌</span> Audit Logs
-  </div>
-
-  <div class="nav-section" style="margin-top:10px;">Cryptography</div>
-  <div class="nav-item" data-view="quantum">
-    <span class="icon">⚛</span> Quantum Attack
-  </div>
-  <div class="nav-item" data-view="ascon">
-    <span class="icon">◈</span> ASCON Internals
-  </div>
-</nav>
-
-<!-- ── MAIN ────────────────────────────────────────────────────────────────── -->
-<main>
-
-<!-- ════════════════════════════════════════════════════════ OVERVIEW ══════ -->
-<div class="view active" id="view-overview">
-  <div class="page-title">System Overview</div>
-  <div class="page-sub">CENTRALIZED EV CHARGING PAYMENT GATEWAY · LIVE STATE</div>
-
-  <div class="overview-grid">
-    <div class="overview-card">
-      <div class="ov-label">Blockchain Blocks</div>
-      <div class="ov-value green" id="ov-blocks">—</div>
-      <div class="ov-sub" id="ov-chain-status">loading...</div>
+  <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="status-dot"></div>
+    <div class="logo">EV<span>/</span>CHARGE<span> · </span>GATEWAY</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-left:8px;">
+      BITS F463 · Post-Quantum + LWC + Blockchain
     </div>
-    <div class="overview-card">
-      <div class="ov-label">Registered Franchises</div>
-      <div class="ov-value blue" id="ov-franchises">—</div>
-      <div class="ov-sub">Active stations</div>
-    </div>
-    <div class="overview-card">
-      <div class="ov-label">EV Owners</div>
-      <div class="ov-value amber" id="ov-owners">—</div>
-      <div class="ov-sub">Registered users</div>
-    </div>
-    <div class="overview-card">
-      <div class="ov-label">Active Kiosks</div>
-      <div class="ov-value" id="ov-kiosks" style="color:var(--purple)">—</div>
-      <div class="ov-sub">Provisioned this session</div>
-    </div>
-  </div>
+    <div class="tagline" id="header-status">API: connecting...</div>
+  </header>
 
-  <div class="card">
-    <div class="card-title">System Architecture</div>
-    <div id="arch-svg"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">Cryptographic Stack</div>
-    <div class="grid-3">
-      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--amber);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Lightweight Crypto</div>
-        <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">ASCON-128</div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">NIST LWC Standard · AEAD · 128-bit key · 128-bit nonce · 12/6 rounds</div>
-        <div style="margin-top:8px;"><span class="badge badge-amber">QR Encryption</span> <span class="badge badge-amber">Session Channel</span></div>
-      </div>
-      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--blue);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Hashing</div>
-        <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">SHA3-256 (Keccak)</div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">FID/UID/VMID generation · PIN storage · TX IDs · Block hashes</div>
-        <div style="margin-top:8px;"><span class="badge badge-blue">IDs</span> <span class="badge badge-blue">PIN Hash</span> <span class="badge badge-blue">Blockchain</span></div>
-      </div>
-      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--purple);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Quantum Demo</div>
-        <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">Shor's Algorithm</div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">Classical simulation · RSA factoring · Vulnerability proof</div>
-        <div style="margin-top:8px;"><span class="badge badge-purple">RSA Break</span> <span class="badge badge-red">Attack Demo</span></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ FRANCHISE ══════ -->
-<div class="view" id="view-franchise">
-  <div class="page-title">Franchise Registration</div>
-  <div class="page-sub">GRID AUTHORITY · CHARGING STATION ONBOARDING</div>
-
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-title">Register Franchise</div>
-      <div class="field">
-        <label>Station Name</label>
-        <input id="f-name" type="text" placeholder="e.g. GreenCharge Mumbai">
-      </div>
-      <div class="field">
-        <label>Zone Code</label>
-        <select id="f-zone"><option value="">Loading zones...</option></select>
-      </div>
-      <div class="field">
-        <label>Password</label>
-        <input id="f-pass" type="password" placeholder="Secure password">
-      </div>
-      <div class="field">
-        <label>Initial Balance (₹)</label>
-        <input id="f-bal" type="number" value="5000" min="0">
-      </div>
-      <button class="btn-green" onclick="registerFranchise()" id="btn-reg-franchise">
-        Register Station
-      </button>
+  <!-- ── SIDEBAR NAV ────────────────────────────────────────────────────── -->
+  <nav>
+    <div class="nav-section">System</div>
+    <div class="nav-item active" data-view="overview">
+      <span class="icon">◈</span> Overview
     </div>
 
-    <div class="card">
-      <div class="card-title">Registration Result</div>
-      <div id="franchise-result" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
-        Register a franchise to see its FID and ASCON key here.
-      </div>
+    <div class="nav-section" style="margin-top:10px;">Grid Authority</div>
+    <div class="nav-item" data-view="franchise">
+      <span class="icon">⬡</span> Franchise
     </div>
-  </div>
-
-  <div class="card" id="franchise-crypto-card" style="display:none;">
-    <div class="card-title">SHA-3 ID Generation + ASCON Key</div>
-    <div id="franchise-crypto-detail"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">Lookup Franchise</div>
-    <div style="display:flex;gap:10px;align-items:flex-end;">
-      <div class="field" style="flex:1;margin:0;">
-        <label>Franchise ID (FID)</label>
-        <input id="lookup-fid" type="text" placeholder="16-digit hex FID" style="text-transform:uppercase;">
-      </div>
-      <button class="btn-blue" onclick="lookupFranchise()">Lookup</button>
-    </div>
-    <div id="franchise-lookup-result" style="margin-top:12px;"></div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ EV OWNER ═══════ -->
-<div class="view" id="view-owner">
-  <div class="page-title">EV Owner Registration</div>
-  <div class="page-sub">GRID AUTHORITY · USER ACCOUNT MANAGEMENT</div>
-
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-title">Register EV Owner</div>
-      <div class="field"><label>Full Name</label><input id="o-name" type="text" placeholder="e.g. Arjun Sharma"></div>
-      <div class="field"><label>Mobile Number</label><input id="o-mobile" type="tel" placeholder="10-digit mobile"></div>
-      <div class="field"><label>Zone Code</label><select id="o-zone"><option value="">Loading...</option></select></div>
-      <div class="field"><label>Password</label><input id="o-pass" type="password" placeholder="Secure password"></div>
-      <div class="field"><label>PIN (4–6 digits)</label><input id="o-pin" type="password" placeholder="4-6 digit PIN" maxlength="6"></div>
-      <div class="field"><label>Initial Balance (₹)</label><input id="o-bal" type="number" value="2000" min="0"></div>
-      <button class="btn-green" onclick="registerOwner()">Register EV Owner</button>
+    <div class="nav-item" data-view="owner">
+      <span class="icon">◉</span> EV Owner
     </div>
 
-    <div>
-      <div class="card">
-        <div class="card-title">Registration Result</div>
-        <div id="owner-result" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
-          Register an owner to see UID and VMID.
+    <div class="nav-section" style="margin-top:10px;">Charging Station</div>
+    <div class="nav-item" data-view="kiosk">
+      <span class="icon">▣</span> Kiosk Setup
+    </div>
+    <div class="nav-item" data-view="payment">
+      <span class="icon">⚡</span> Payment Flow
+    </div>
+
+    <div class="nav-section" style="margin-top:10px;">Ledger</div>
+    <div class="nav-item" data-view="blockchain">
+      <span class="icon">⛓</span> Blockchain
+    </div>
+    <div class="nav-item" data-view="logs">
+      <span class="icon">◌</span> Audit Logs
+    </div>
+
+    <div class="nav-section" style="margin-top:10px;">Cryptography</div>
+    <div class="nav-item" data-view="quantum">
+      <span class="icon">⚛</span> Quantum Attack
+    </div>
+    <div class="nav-item" data-view="ascon">
+      <span class="icon">◈</span> ASCON Internals
+    </div>
+  </nav>
+
+  <!-- ── MAIN CONTENT ───────────────────────────────────────────────────── -->
+  <main>
+
+    <!-- ══════════════════════════════════════════════════════ OVERVIEW ══ -->
+    <div class="view active" id="view-overview">
+      <div class="page-title">System Overview</div>
+      <div class="page-sub">CENTRALIZED EV CHARGING PAYMENT GATEWAY · LIVE STATE</div>
+
+      <div class="overview-grid">
+        <div class="overview-card">
+          <div class="ov-label">Blockchain Blocks</div>
+          <div class="ov-value green" id="ov-blocks">—</div>
+          <div class="ov-sub" id="ov-chain-status">loading...</div>
+        </div>
+        <div class="overview-card">
+          <div class="ov-label">Registered Franchises</div>
+          <div class="ov-value blue" id="ov-franchises">—</div>
+          <div class="ov-sub">Active stations</div>
+        </div>
+        <div class="overview-card">
+          <div class="ov-label">EV Owners</div>
+          <div class="ov-value amber" id="ov-owners">—</div>
+          <div class="ov-sub">Registered users</div>
+        </div>
+        <div class="overview-card">
+          <div class="ov-label">Active Kiosks</div>
+          <div class="ov-value" id="ov-kiosks" style="color:var(--purple)">—</div>
+          <div class="ov-sub">Provisioned this session</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Top-up Balance</div>
-        <div class="field"><label>UID</label><input id="topup-uid" type="text" placeholder="16-char UID" style="text-transform:uppercase;"></div>
-        <div class="field"><label>Amount (₹)</label><input id="topup-amount" type="number" value="500" min="1"></div>
-        <div style="display:flex;gap:8px;">
-          <button class="btn-amber" onclick="topupOwner()">Top-up</button>
-          <button class="btn-red" onclick="closeAccount()">Close Account</button>
-        </div>
-        <div id="topup-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" id="owner-crypto-card" style="display:none;">
-    <div class="card-title">SHA-3 ID Derivation Detail</div>
-    <div id="owner-crypto-detail"></div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ KIOSK ═══════════ -->
-<div class="view" id="view-kiosk">
-  <div class="page-title">Kiosk Setup & QR Generation</div>
-  <div class="page-sub">ASCON-128 ENCRYPTED FRANCHISE ID → QR CODE</div>
-
-  <div class="grid-2">
-    <div>
-      <div class="card">
-        <div class="card-title">Provision Kiosk</div>
-        <div class="field"><label>Kiosk ID</label><input id="k-id" type="text" value="KIOSK-01" placeholder="Unique kiosk hardware ID"></div>
-        <div class="field"><label>Franchise ID (FID)</label><input id="k-fid" type="text" placeholder="16-char FID" style="text-transform:uppercase;"></div>
-        <div class="field"><label>ASCON Key (hex)</label><input id="k-key" type="text" placeholder="32-char hex key from registration" style="font-size:10px;"></div>
-        <button class="btn-green" onclick="initKiosk()">Provision Kiosk</button>
-        <div id="kiosk-init-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
+        <div class="card-title">System Architecture</div>
+        <div id="arch-svg"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Generate QR Code</div>
-        <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
-          ASCON-128 encrypts the FID with a fresh random nonce. The QR encodes base64(JSON({nonce, ciphertext+tag})).
-        </p>
-        <button class="btn-blue" onclick="generateQR()" id="btn-gen-qr" disabled>Generate Encrypted QR</button>
-        <div id="qr-gen-result" style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--text-dim);"></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="card">
-        <div class="card-title">QR Code Display</div>
-        <div id="qr-display">
-          <div class="qr-placeholder">
-            ▣<br><br>Generate a QR code<br>to display here
+        <div class="card-title">Cryptographic Stack</div>
+        <div class="grid-3">
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--amber);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Lightweight Crypto</div>
+            <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">ASCON-128</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">NIST LWC Standard · AEAD · 128-bit key · 128-bit nonce · 12/6 rounds</div>
+            <div style="margin-top:8px;"><span class="badge badge-amber">QR Encryption</span> <span class="badge badge-amber">Session Channel</span></div>
           </div>
-          <div class="qr-scan-overlay" id="qr-scan-overlay"></div>
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--blue);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Hashing</div>
+            <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">SHA3-256 (Keccak)</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">FID/UID/VMID generation · PIN storage · TX IDs · Block hashes</div>
+            <div style="margin-top:8px;"><span class="badge badge-blue">IDs</span> <span class="badge badge-blue">PIN Hash</span> <span class="badge badge-blue">Blockchain</span></div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--purple);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Quantum Demo</div>
+            <div style="font-family:var(--mono);font-size:13px;color:#fff;font-weight:700;margin-bottom:5px;">Shor's Algorithm</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);">Classical simulation · RSA factoring · Vulnerability proof</div>
+            <div style="margin-top:8px;"><span class="badge badge-purple">RSA Break</span> <span class="badge badge-red">Attack Demo</span></div>
+          </div>
         </div>
-        <div id="qr-payload-display" style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--text-dim);word-break:break-all;display:none;">
-          <div style="color:var(--amber);margin-bottom:4px;">QR PAYLOAD (base64url):</div>
-          <div id="qr-payload-text"></div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ FRANCHISE ══ -->
+    <div class="view" id="view-franchise">
+      <div class="page-title">Franchise Registration</div>
+      <div class="page-sub">GRID AUTHORITY · CHARGING STATION ONBOARDING</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Register Franchise</div>
+          <div class="field">
+            <label>Station Name</label>
+            <input id="f-name" type="text" placeholder="e.g. GreenCharge Mumbai">
+          </div>
+          <div class="field">
+            <label>Zone Code</label>
+            <select id="f-zone"><option value="">Loading zones...</option></select>
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input id="f-pass" type="password" placeholder="Secure password">
+          </div>
+          <div class="field">
+            <label>Initial Balance (₹)</label>
+            <input id="f-bal" type="number" value="5000" min="0">
+          </div>
+          <button class="btn-green" onclick="registerFranchise()" id="btn-reg-franchise">
+            Register Station
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Registration Result</div>
+          <div id="franchise-result" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
+            Register a franchise to see its FID and ASCON key here.
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="franchise-crypto-card" style="display:none;">
+        <div class="card-title">SHA-3 ID Generation + ASCON Key</div>
+        <div id="franchise-crypto-detail"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Lookup Franchise</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;">
+          <div class="field" style="flex:1;margin:0;">
+            <label>Franchise ID (FID)</label>
+            <input id="lookup-fid" type="text" placeholder="16-digit hex FID" style="text-transform:uppercase;">
+          </div>
+          <button class="btn-blue" onclick="lookupFranchise()">Lookup</button>
+        </div>
+        <div id="franchise-lookup-result" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ EV OWNER ══ -->
+    <div class="view" id="view-owner">
+      <div class="page-title">EV Owner Registration</div>
+      <div class="page-sub">GRID AUTHORITY · USER ACCOUNT MANAGEMENT</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Register EV Owner</div>
+          <div class="field"><label>Full Name</label>         <input id="o-name"   type="text"     placeholder="e.g. Arjun Sharma"></div>
+          <div class="field"><label>Mobile Number</label>     <input id="o-mobile" type="tel"      placeholder="10-digit mobile"></div>
+          <div class="field"><label>Zone Code</label>         <select id="o-zone"><option value="">Loading...</option></select></div>
+          <div class="field"><label>Password</label>          <input id="o-pass"   type="password" placeholder="Secure password"></div>
+          <div class="field"><label>PIN (4–6 digits)</label>  <input id="o-pin"    type="password" placeholder="4-6 digit PIN" maxlength="6"></div>
+          <div class="field"><label>Initial Balance (₹)</label><input id="o-bal"   type="number"   value="2000" min="0"></div>
+          <button class="btn-green" onclick="registerOwner()">Register EV Owner</button>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Registration Result</div>
+            <div id="owner-result" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
+              Register an owner to see UID and VMID.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Top-up Balance</div>
+            <div class="field"><label>UID</label>         <input id="topup-uid"    type="text"   placeholder="16-char UID" style="text-transform:uppercase;"></div>
+            <div class="field"><label>Amount (₹)</label>  <input id="topup-amount" type="number" value="500" min="1"></div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-amber" onclick="topupOwner()">Top-up</button>
+              <button class="btn-red"   onclick="closeAccount()">Close Account</button>
+            </div>
+            <div id="topup-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="owner-crypto-card" style="display:none;">
+        <div class="card-title">SHA-3 ID Derivation Detail</div>
+        <div id="owner-crypto-detail"></div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ KIOSK ══════ -->
+    <div class="view" id="view-kiosk">
+      <div class="page-title">Kiosk Setup &amp; QR Generation</div>
+      <div class="page-sub">ASCON-128 ENCRYPTED FRANCHISE ID → QR CODE</div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Provision Kiosk</div>
+            <div class="field"><label>Kiosk ID</label>          <input id="k-id"  type="text" value="KIOSK-01" placeholder="Unique kiosk hardware ID"></div>
+            <div class="field"><label>Franchise ID (FID)</label> <input id="k-fid" type="text" placeholder="16-char FID" style="text-transform:uppercase;"></div>
+            <div class="field"><label>ASCON Key (hex)</label>    <input id="k-key" type="text" placeholder="32-char hex key from registration" style="font-size:10px;"></div>
+            <button class="btn-green" onclick="initKiosk()">Provision Kiosk</button>
+            <div id="kiosk-init-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Generate QR Code</div>
+            <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
+              ASCON-128 encrypts the FID with a fresh random nonce.
+              The QR encodes <code>base64(JSON({nonce, ciphertext+tag}))</code>.
+            </p>
+            <button class="btn-blue" onclick="generateQR()" id="btn-gen-qr" disabled>
+              Generate Encrypted QR
+            </button>
+            <div id="qr-gen-result" style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--text-dim);"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">QR Code Display</div>
+            <div id="qr-display">
+              <div class="qr-placeholder">▣<br><br>Generate a QR code<br>to display here</div>
+              <div class="qr-scan-overlay" id="qr-scan-overlay"></div>
+            </div>
+            <div id="qr-payload-display" style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--text-dim);word-break:break-all;display:none;">
+              <div style="color:var(--amber);margin-bottom:4px;">QR PAYLOAD (base64url):</div>
+              <div id="qr-payload-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="qr-crypto-card" style="display:none;">
+        <div class="card-title">ASCON-128 Encryption Detail</div>
+        <div id="qr-crypto-detail"></div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ PAYMENT ════ -->
+    <div class="view" id="view-payment">
+      <div class="page-title">Payment Flow</div>
+      <div class="page-sub">EV OWNER SCANS QR → ASCON AUTH → GRID VERIFICATION → BLOCKCHAIN</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Initiate Charging Session</div>
+          <div class="field"><label>Kiosk ID</label>              <input id="pay-kiosk"  type="text"     placeholder="e.g. KIOSK-01"></div>
+          <div class="field"><label>VMID (from EV Owner)</label>  <input id="pay-vmid"   type="text"     placeholder="16-char VMID" style="text-transform:uppercase;"></div>
+          <div class="field"><label>PIN</label>                   <input id="pay-pin"    type="password" placeholder="4-6 digit PIN" maxlength="6"></div>
+          <div class="field"><label>Charging Amount (₹)</label>  <input id="pay-amount" type="number"   value="350" min="1"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-green" onclick="initiatePayment()" id="btn-pay">⚡ Pay Now</button>
+            <button class="btn-ghost" onclick="simulateScan()"    id="btn-scan">📷 Simulate QR Scan</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Transaction Flow — Live Steps</div>
+          <div class="pay-steps" id="pay-steps">
+            <div class="pay-step" id="step-1"><div class="step-num">1</div><div class="step-info"><div class="step-label">QR Scan &amp; ASCON Decrypt</div>  <div class="step-detail">Waiting...</div></div></div>
+            <div class="pay-step" id="step-2"><div class="step-num">2</div><div class="step-info"><div class="step-label">PIN Hashing (SHA3-256)</div>       <div class="step-detail">Waiting...</div></div></div>
+            <div class="pay-step" id="step-3"><div class="step-num">3</div><div class="step-info"><div class="step-label">Payload Encrypt (ASCON)</div>      <div class="step-detail">Waiting...</div></div></div>
+            <div class="pay-step" id="step-4"><div class="step-num">4</div><div class="step-info"><div class="step-label">Grid Authority Verification</div>  <div class="step-detail">Waiting...</div></div></div>
+            <div class="pay-step" id="step-5"><div class="step-num">5</div><div class="step-info"><div class="step-label">Blockchain Record</div>            <div class="step-detail">Waiting...</div></div></div>
+            <div class="pay-step" id="step-6"><div class="step-num">6</div><div class="step-info"><div class="step-label">Hardware Unlock</div>              <div class="step-detail">Waiting...</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="pay-crypto-card" style="display:none;">
+        <div class="card-title">Cryptographic Detail</div>
+        <div id="pay-crypto-detail"></div>
+      </div>
+
+      <div class="card" id="refund-card" style="display:none;">
+        <div class="card-title">Hardware Failure → Trigger Refund</div>
+        <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
+          Edge case: payment succeeded but connector failed to dispense power.
+          A reverse block is appended to the blockchain and the user's balance is restored.
+        </p>
+        <div style="display:flex;gap:10px;align-items:flex-end;">
+          <div class="field" style="flex:1;margin:0;">
+            <label>Transaction ID</label>
+            <input id="refund-txid" type="text" placeholder="Full TX ID">
+          </div>
+          <button class="btn-amber" onclick="triggerRefund()">Trigger Refund</button>
+        </div>
+        <div id="refund-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ BLOCKCHAIN ══ -->
+    <div class="view" id="view-blockchain">
+      <div class="page-title">Blockchain Ledger</div>
+      <div class="page-sub">IMMUTABLE TRANSACTION LOG · SHA3-256 HASH CHAIN</div>
+
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;">
+        <div class="chain-valid ok" id="chain-validity-badge">● Chain: checking...</div>
+        <button class="btn-ghost" onclick="loadBlockchain()" style="font-size:10px;padding:5px 12px;">↻ Refresh</button>
+      </div>
+
+      <div id="blockchain-container">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">Loading blockchain...</div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ LOGS ════════ -->
+    <div class="view" id="view-logs">
+      <div class="page-title">Audit Logs</div>
+      <div class="page-sub">GRID AUTHORITY · SESSION EVENT LOG</div>
+
+      <div style="margin-bottom:14px;">
+        <button class="btn-ghost" onclick="loadLogs()" style="font-size:10px;padding:5px 12px;">↻ Refresh</button>
+      </div>
+
+      <div class="card">
+        <div id="logs-container" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">Loading...</div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════ QUANTUM ════ -->
+    <div class="view" id="view-quantum">
+      <div class="page-title">Quantum Attack Demo</div>
+      <div class="page-sub">SHOR'S ALGORITHM · RSA KEY EXCHANGE VULNERABILITY</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Attack Target</div>
+          <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
+            Simulates an attacker intercepting RSA-encrypted VMID+PIN and using
+            Shor's Algorithm (via classical period-finding) to factor N and recover the private key.
+          </p>
+          <div class="field"><label>VMID to attack</label><input id="q-vmid" type="text"     value="ABCD1234EFGH5678"></div>
+          <div class="field"><label>PIN to attack</label> <input id="q-pin"  type="password" value="7291"></div>
+          <button class="btn-red" onclick="runQuantumAttack()" id="btn-quantum" style="width:100%;">
+            ⚛ Execute Shor's Algorithm
+          </button>
+        </div>
+
+        <div class="card" id="quantum-result-card">
+          <div class="card-title">Attack Result</div>
+          <div id="quantum-summary" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
+            Run the attack to see RSA factor recovery in real-time.
+          </div>
+        </div>
+      </div>
+
+      <div class="shor-steps" id="shor-steps" style="display:none;"></div>
+
+      <div class="attack-banner" id="attack-banner">
+        <div class="ab-title">🔓 RSA KEY EXCHANGE BROKEN</div>
+        <div class="ab-text">Shor's Algorithm successfully factored N and decrypted the intercepted data:</div>
+        <div class="ab-recovered" id="ab-recovered"></div>
+        <div class="ab-text" style="color:var(--text-dim);margin-top:6px;">
+          This is why ASCON (symmetric AEAD) replaces RSA for session-level encryption in this system.
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="card" id="qr-crypto-card" style="display:none;">
-    <div class="card-title">ASCON-128 Encryption Detail</div>
-    <div id="qr-crypto-detail"></div>
-  </div>
-</div>
 
 
-<!-- ════════════════════════════════════════════════════════ PAYMENT ═════════ -->
-<div class="view" id="view-payment">
-  <div class="page-title">Payment Flow</div>
-  <div class="page-sub">EV OWNER SCANS QR → ASCON AUTH → GRID VERIFICATION → BLOCKCHAIN</div>
+    <!-- ══════════════════════════════════════════════════════ ASCON ══════ -->
+    <div class="view" id="view-ascon">
+      <div class="page-title">ASCON-128 Internals</div>
+      <div class="page-sub">LIVE ENCRYPTION WALKTHROUGH · NIST LWC STANDARD</div>
 
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-title">Initiate Charging Session</div>
-      <div class="field"><label>Kiosk ID</label><input id="pay-kiosk" type="text" placeholder="e.g. KIOSK-01"></div>
-      <div class="field"><label>VMID (from EV Owner)</label><input id="pay-vmid" type="text" placeholder="16-char VMID" style="text-transform:uppercase;"></div>
-      <div class="field"><label>PIN</label><input id="pay-pin" type="password" placeholder="4-6 digit PIN" maxlength="6"></div>
-      <div class="field"><label>Charging Amount (₹)</label><input id="pay-amount" type="number" value="350" min="1"></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-green" onclick="initiatePayment()" id="btn-pay">⚡ Pay Now</button>
-        <button class="btn-ghost" onclick="simulateScan()" id="btn-scan">📷 Simulate QR Scan</button>
+      <div class="card">
+        <div class="card-title">Try ASCON Encryption</div>
+        <div class="grid-2">
+          <div>
+            <div class="field"><label>Plaintext (any string)</label><input id="ascon-pt" type="text" value="HelloASCON" placeholder="Text to encrypt"></div>
+            <div class="field"><label>Associated Data</label>        <input id="ascon-ad" type="text" value="EV_GATEWAY" placeholder="Associated data (not encrypted)"></div>
+            <button class="btn-amber" onclick="runAsconDemo()">Run ASCON Encrypt →</button>
+          </div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
+            <strong style="color:var(--amber);">ASCON-128 Structure</strong><br><br>
+            • 320-bit state = 5 × 64-bit words<br>
+            • Initialization: 12-round permutation<br>
+            • AD processing: 6-round permutation per block<br>
+            • Encryption: 6-round permutation per block<br>
+            • Finalization: 12-round permutation → 128-bit tag<br><br>
+            Key advantage over AES: designed for constrained IoT hardware
+            with minimal circuit area.
+          </div>
+        </div>
+      </div>
+
+      <div id="ascon-walkthrough" style="display:none;">
+        <div class="card">
+          <div class="card-title">Encryption Walkthrough</div>
+          <div id="ascon-detail"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">State Progression (S[0]…S[4])</div>
+          <div id="ascon-states"></div>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Transaction Flow — Live Steps</div>
-      <div class="pay-steps" id="pay-steps">
-        <div class="pay-step" id="step-1"><div class="step-num">1</div><div class="step-info"><div class="step-label">QR Scan &amp; ASCON Decrypt</div><div class="step-detail">Waiting...</div></div></div>
-        <div class="pay-step" id="step-2"><div class="step-num">2</div><div class="step-info"><div class="step-label">PIN Hashing (SHA3-256)</div><div class="step-detail">Waiting...</div></div></div>
-        <div class="pay-step" id="step-3"><div class="step-num">3</div><div class="step-info"><div class="step-label">Payload Encrypt (ASCON)</div><div class="step-detail">Waiting...</div></div></div>
-        <div class="pay-step" id="step-4"><div class="step-num">4</div><div class="step-info"><div class="step-label">Grid Authority Verification</div><div class="step-detail">Waiting...</div></div></div>
-        <div class="pay-step" id="step-5"><div class="step-num">5</div><div class="step-info"><div class="step-label">Blockchain Record</div><div class="step-detail">Waiting...</div></div></div>
-        <div class="pay-step" id="step-6"><div class="step-num">6</div><div class="step-info"><div class="step-label">Hardware Unlock</div><div class="step-detail">Waiting...</div></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" id="pay-crypto-card" style="display:none;">
-    <div class="card-title">Cryptographic Detail</div>
-    <div id="pay-crypto-detail"></div>
-  </div>
-
-  <div class="card" id="refund-card" style="display:none;">
-    <div class="card-title">Hardware Failure → Trigger Refund</div>
-    <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
-      Edge case: payment succeeded but connector failed to dispense power. A reverse block is appended to the blockchain.
-    </p>
-    <div style="display:flex;gap:10px;align-items:flex-end;">
-      <div class="field" style="flex:1;margin:0;"><label>Transaction ID</label><input id="refund-txid" type="text" placeholder="Full TX ID"></div>
-      <button class="btn-amber" onclick="triggerRefund()">Trigger Refund</button>
-    </div>
-    <div id="refund-result" style="margin-top:10px;font-family:var(--mono);font-size:11px;"></div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ BLOCKCHAIN ══════ -->
-<div class="view" id="view-blockchain">
-  <div class="page-title">Blockchain Ledger</div>
-  <div class="page-sub">IMMUTABLE TRANSACTION LOG · SHA3-256 HASH CHAIN</div>
-
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;">
-    <div class="chain-valid ok" id="chain-validity-badge">
-      ● Chain: checking...
-    </div>
-    <button class="btn-ghost" onclick="loadBlockchain()" style="font-size:10px;padding:5px 12px;">↻ Refresh</button>
-  </div>
-
-  <div id="blockchain-container">
-    <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">Loading blockchain...</div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ LOGS ════════════ -->
-<div class="view" id="view-logs">
-  <div class="page-title">Audit Logs</div>
-  <div class="page-sub">GRID AUTHORITY · SESSION EVENT LOG</div>
-  <div style="display:flex;gap:10px;margin-bottom:14px;">
-    <button class="btn-ghost" onclick="loadLogs()" style="font-size:10px;padding:5px 12px;">↻ Refresh</button>
-  </div>
-  <div class="card">
-    <div id="logs-container" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">Loading...</div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ QUANTUM ═════════ -->
-<div class="view" id="view-quantum">
-  <div class="page-title">Quantum Attack Demo</div>
-  <div class="page-sub">SHOR'S ALGORITHM · RSA KEY EXCHANGE VULNERABILITY</div>
-
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-title">Attack Target</div>
-      <p style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:12px;">
-        Simulates an attacker intercepting RSA-encrypted VMID+PIN and using
-        Shor's Algorithm (via classical period-finding) to factor N and recover the private key.
-      </p>
-      <div class="field"><label>VMID to attack</label><input id="q-vmid" type="text" value="ABCD1234EFGH5678"></div>
-      <div class="field"><label>PIN to attack</label><input id="q-pin" type="password" value="7291"></div>
-      <button class="btn-red" onclick="runQuantumAttack()" id="btn-quantum" style="width:100%;">
-        ⚛ Execute Shor's Algorithm
-      </button>
-    </div>
-
-    <div class="card" id="quantum-result-card">
-      <div class="card-title">Attack Result</div>
-      <div id="quantum-summary" style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
-        Run the attack to see RSA factor recovery in real-time.
-      </div>
-    </div>
-  </div>
-
-  <div class="shor-steps" id="shor-steps" style="display:none;"></div>
-
-  <div class="attack-banner" id="attack-banner">
-    <div class="ab-title">🔓 RSA KEY EXCHANGE BROKEN</div>
-    <div class="ab-text">Shor's Algorithm successfully factored N and decrypted the intercepted data:</div>
-    <div class="ab-recovered" id="ab-recovered"></div>
-    <div class="ab-text" style="color:var(--text-dim);margin-top:6px;">
-      This is why ASCON (symmetric AEAD) replaces RSA for session-level encryption in this system.
-    </div>
-  </div>
-</div>
-
-
-<!-- ════════════════════════════════════════════════════════ ASCON INTERNALS ═ -->
-<div class="view" id="view-ascon">
-  <div class="page-title">ASCON-128 Internals</div>
-  <div class="page-sub">LIVE ENCRYPTION WALKTHROUGH · NIST LWC STANDARD</div>
-
-  <div class="card">
-    <div class="card-title">Try ASCON Encryption</div>
-    <div class="grid-2">
-      <div>
-        <div class="field"><label>Plaintext (any string)</label><input id="ascon-pt" type="text" value="HelloASCON" placeholder="Text to encrypt"></div>
-        <div class="field"><label>Associated Data</label><input id="ascon-ad" type="text" value="EV_GATEWAY" placeholder="Associated data (not encrypted)"></div>
-        <button class="btn-amber" onclick="runAsconDemo()">Run ASCON Encrypt →</button>
-      </div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">
-        <strong style="color:var(--amber);">ASCON-128 Structure</strong><br><br>
-        • 320-bit state = 5 × 64-bit words<br>
-        • Initialization: 12-round permutation<br>
-        • AD processing: 6-round permutation per block<br>
-        • Encryption: 6-round permutation per block<br>
-        • Finalization: 12-round permutation → 128-bit tag<br><br>
-        Key advantage over AES: designed for constrained IoT hardware with minimal circuit area.
-      </div>
-    </div>
-  </div>
-
-  <div id="ascon-walkthrough" style="display:none;">
-    <div class="card">
-      <div class="card-title">Encryption Walkthrough</div>
-      <div id="ascon-detail"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">State Progression (S[0]…S[4])</div>
-      <div id="ascon-states"></div>
-    </div>
-  </div>
-</div>
-
-</main>
+  </main>
 </div><!-- /.layout -->
 
 <div id="toast-container"></div>
 
-<script>
-// ── QR LIB (inline, minimal) ──────────────────────────────────────────────
-</script>
+<!-- QR code renderer (CDN, must load before app.js) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-/* ═══════════════════════════════════════════════════════════════════════════
-   APP STATE
-═══════════════════════════════════════════════════════════════════════════ */
-const state = {
-  zones: [],
-  lastFID: '', lastASCONKey: '',
-  lastUID: '', lastVMID: '',
-  lastKioskID: '',
-  lastQR: '',
-  lastTxID: '',
-};
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   NAVIGATION
-═══════════════════════════════════════════════════════════════════════════ */
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    item.classList.add('active');
-    const v = document.getElementById('view-' + item.dataset.view);
-    if (v) v.classList.add('active');
-    // lazy-load data
-    if (item.dataset.view === 'blockchain') loadBlockchain();
-    if (item.dataset.view === 'logs')       loadLogs();
-    if (item.dataset.view === 'overview')   loadOverview();
-  });
-});
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   API HELPERS
-═══════════════════════════════════════════════════════════════════════════ */
-async function api(path, body=null) {
-  const opts = body
-    ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }
-    : { method:'GET' };
-  const r = await fetch(path, opts);
-  return r.json();
-}
-
-function toast(msg, type='ok') {
-  const el = document.createElement('div');
-  el.className = 'toast' + (type==='error'?' error':type==='warn'?' warn':'');
-  el.textContent = msg;
-  document.getElementById('toast-container').appendChild(el);
-  setTimeout(() => el.remove(), 3200);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   INIT
-═══════════════════════════════════════════════════════════════════════════ */
-async function init() {
-  // check API
-  try {
-    const r = await api('/api/zones');
-    state.zones = r.zones || [];
-    populateZoneSelects();
-    document.getElementById('header-status').textContent = 'API: connected ✓';
-    document.getElementById('header-status').style.color = 'var(--green)';
-    loadOverview();
-  } catch(e) {
-    document.getElementById('header-status').textContent = 'API: offline ✗';
-    document.getElementById('header-status').style.color = 'var(--red)';
-  }
-}
-
-function populateZoneSelects() {
-  const opts = state.zones.map(z =>
-    `<option value="${z.zone_code}">${z.zone_code} — ${z.region_name} (${z.provider_name})</option>`
-  ).join('');
-  ['f-zone','o-zone'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = opts;
-  });
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   OVERVIEW
-═══════════════════════════════════════════════════════════════════════════ */
-async function loadOverview() {
-  const bc = await api('/api/blockchain');
-  const blocks = bc.blocks || [];
-  document.getElementById('ov-blocks').textContent = blocks.length;
-  const cv = document.getElementById('ov-chain-status');
-  cv.textContent = bc.chain_valid ? 'Chain integrity ✓' : '⚠ Chain tampered!';
-  cv.style.color = bc.chain_valid ? 'var(--green)' : 'var(--red)';
-
-  // Count unique FIDs and UIDs
-  const fids = new Set(blocks.map(b=>b.fid).filter(Boolean));
-  const uids = new Set(blocks.map(b=>b.uid).filter(Boolean));
-  document.getElementById('ov-franchises').textContent = fids.size || '—';
-  document.getElementById('ov-owners').textContent = uids.size || '—';
-  document.getElementById('ov-kiosks').textContent = Object.keys(window._kiosks||{}).length || '—';
-
-  drawArchSVG();
-}
-
-function drawArchSVG() {
-  const el = document.getElementById('arch-svg');
-  el.innerHTML = `
-  <svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:720px;display:block;margin:0 auto;">
-    <defs>
-      <marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-        <path d="M0,0 L6,3 L0,6 z" fill="#243050"/>
-      </marker>
-      <marker id="ahg" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-        <path d="M0,0 L6,3 L0,6 z" fill="#00ff9d"/>
-      </marker>
-    </defs>
-    <!-- boxes -->
-    <rect x="10"  y="60" width="130" height="60" rx="6" fill="#0f1629" stroke="#00ff9d" stroke-width="1.5"/>
-    <text x="75"  y="85"  text-anchor="middle" fill="#00ff9d"  font-family="Space Mono" font-size="11" font-weight="700">EV Owner</text>
-    <text x="75"  y="102" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="9">VMID · PIN</text>
-
-    <rect x="190" y="60" width="130" height="60" rx="6" fill="#0f1629" stroke="#ffb300" stroke-width="1.5"/>
-    <text x="255" y="85"  text-anchor="middle" fill="#ffb300" font-family="Space Mono" font-size="11" font-weight="700">Kiosk</text>
-    <text x="255" y="102" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="9">ASCON · QR</text>
-
-    <rect x="370" y="60" width="130" height="60" rx="6" fill="#0f1629" stroke="#00b4ff" stroke-width="1.5"/>
-    <text x="435" y="85"  text-anchor="middle" fill="#00b4ff" font-family="Space Mono" font-size="11" font-weight="700">Grid Authority</text>
-    <text x="435" y="102" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="9">SQLite · SHA-3</text>
-
-    <rect x="550" y="60" width="130" height="60" rx="6" fill="#0f1629" stroke="#9b59ff" stroke-width="1.5"/>
-    <text x="615" y="85"  text-anchor="middle" fill="#9b59ff" font-family="Space Mono" font-size="11" font-weight="700">Blockchain</text>
-    <text x="615" y="102" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="9">Ledger · Hashes</text>
-
-    <!-- arrows -->
-    <line x1="140" y1="90" x2="185" y2="90" stroke="#243050" stroke-width="1.5" marker-end="url(#ah)"/>
-    <line x1="320" y1="90" x2="365" y2="90" stroke="#243050" stroke-width="1.5" marker-end="url(#ah)"/>
-    <line x1="500" y1="90" x2="545" y2="90" stroke="#243050" stroke-width="1.5" marker-end="url(#ah)"/>
-
-    <!-- labels on arrows -->
-    <text x="163" y="82" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="8">scan QR</text>
-    <text x="343" y="82" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="8">auth req</text>
-    <text x="523" y="82" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="8">record tx</text>
-
-    <!-- return arrow kiosk->owner -->
-    <path d="M190,108 Q163,140 140,108" fill="none" stroke="#243050" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah)"/>
-    <text x="165" y="145" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="8">status</text>
-
-    <!-- return arrow grid->kiosk -->
-    <path d="M370,108 Q343,140 320,108" fill="none" stroke="#243050" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah)"/>
-    <text x="345" y="145" text-anchor="middle" fill="#5a7090" font-family="Space Mono" font-size="8">approve</text>
-  </svg>`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   FRANCHISE
-═══════════════════════════════════════════════════════════════════════════ */
-async function registerFranchise() {
-  const btn = document.getElementById('btn-reg-franchise');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Registering...';
-
-  const body = {
-    name: document.getElementById('f-name').value,
-    zone_code: document.getElementById('f-zone').value,
-    password: document.getElementById('f-pass').value,
-    initial_balance: parseFloat(document.getElementById('f-bal').value)||0
-  };
-  if (!body.name||!body.zone_code||!body.password) {
-    toast('Fill all fields', 'error'); btn.disabled=false; btn.textContent='Register Station'; return;
-  }
-
-  const r = await api('/api/franchise/register', body);
-  btn.disabled=false; btn.textContent='Register Station';
-
-  if (!r.ok) { toast(r.message,'error'); return; }
-
-  state.lastFID = r.fid;
-  state.lastASCONKey = r.ascon_key_hex;
-
-  // Auto-fill kiosk panel
-  document.getElementById('k-fid').value = r.fid;
-  document.getElementById('k-key').value = r.ascon_key_hex;
-
-  document.getElementById('franchise-result').innerHTML = `
-    <div class="info-row"><span class="label">Status</span><span class="badge badge-green">REGISTERED</span></div>
-    <div class="info-row"><span class="label">Franchise ID (FID)</span><span class="value green mono">${r.fid}</span></div>
-    <div class="info-row"><span class="label">ASCON Key</span><span class="value mono" style="font-size:10px;">${r.ascon_key_hex}</span></div>
-    <div class="info-row"><span class="label">Zone</span><span class="value">${body.zone_code}</span></div>
-    <div class="info-row"><span class="label">Balance</span><span class="value">₹${body.initial_balance.toFixed(2)}</span></div>
-    <div style="margin-top:10px;font-size:10px;color:var(--text-dim);">ℹ FID and ASCON key auto-filled in Kiosk Setup panel.</div>
-  `;
-
-  const cd = r.crypto_detail;
-  document.getElementById('franchise-crypto-card').style.display = 'block';
-  document.getElementById('franchise-crypto-detail').innerHTML = buildCryptoPanel(cd, [
-    ['Algorithm', cd.id_algo, 'blue'],
-    ['SHA-3 Input', cd.id_input, 'dim'],
-    ['FID Result', cd.id_truncated, 'green'],
-    ['ASCON Key (hex)', cd.ascon_key_hex, 'amber'],
-    ['Key (32-bit words)', cd.ascon_key_words.join('  '), 'purple'],
-    ['Key Note', cd.ascon_key_note, 'dim'],
-  ]);
-
-  toast(`Franchise registered! FID: ${r.fid}`);
-}
-
-async function lookupFranchise() {
-  const fid = document.getElementById('lookup-fid').value.toUpperCase();
-  if (!fid) return;
-  const r = await api('/api/franchise/info?fid='+fid);
-  const el = document.getElementById('franchise-lookup-result');
-  if (!r.ok) { el.innerHTML = `<span class="red mono" style="font-size:11px;">${r.message}</span>`; return; }
-  const f = r.franchise;
-  el.innerHTML = `
-    <div class="info-row"><span class="label">Name</span><span class="value">${f.name}</span></div>
-    <div class="info-row"><span class="label">Zone</span><span class="value">${f.zone_code}</span></div>
-    <div class="info-row"><span class="label">Balance</span><span class="value green">₹${f.balance.toFixed(2)}</span></div>
-    <div class="info-row"><span class="label">Active</span><span class="value">${f.is_active?'Yes':'No'}</span></div>
-    <div class="info-row"><span class="label">ASCON Key</span><span class="value mono" style="font-size:9px;">${f.ascon_key_hex||'—'}</span></div>
-  `;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   EV OWNER
-═══════════════════════════════════════════════════════════════════════════ */
-async function registerOwner() {
-  const body = {
-    name:            document.getElementById('o-name').value,
-    mobile:          document.getElementById('o-mobile').value,
-    zone_code:       document.getElementById('o-zone').value,
-    password:        document.getElementById('o-pass').value,
-    pin:             document.getElementById('o-pin').value,
-    initial_balance: parseFloat(document.getElementById('o-bal').value)||0,
-  };
-  if (!body.name||!body.mobile||!body.zone_code||!body.password||!body.pin) {
-    toast('Fill all fields','error'); return;
-  }
-  const r = await api('/api/owner/register', body);
-  if (!r.ok) { toast(r.message,'error'); return; }
-
-  state.lastUID  = r.uid;
-  state.lastVMID = r.vmid;
-  document.getElementById('topup-uid').value = r.uid;
-  document.getElementById('pay-vmid').value = r.vmid;
-
-  document.getElementById('owner-result').innerHTML = `
-    <div class="info-row"><span class="label">Status</span><span class="badge badge-green">REGISTERED</span></div>
-    <div class="info-row"><span class="label">UID</span><span class="value green mono">${r.uid}</span></div>
-    <div class="info-row"><span class="label">VMID</span><span class="value blue mono">${r.vmid}</span></div>
-    <div class="info-row"><span class="label">Zone</span><span class="value">${body.zone_code}</span></div>
-    <div class="info-row"><span class="label">Balance</span><span class="value">₹${body.initial_balance.toFixed(2)}</span></div>
-    <div style="margin-top:10px;font-size:10px;color:var(--text-dim);">ℹ VMID auto-filled in Payment panel.</div>
-  `;
-
-  const cd = r.crypto_detail;
-  document.getElementById('owner-crypto-card').style.display='block';
-  document.getElementById('owner-crypto-detail').innerHTML = buildCryptoPanel(cd, [
-    ['UID Algorithm', cd.uid_algo, 'dim'],
-    ['UID',          cd.uid,      'green'],
-    ['VMID Input',   cd.vmid_input,'dim'],
-    ['VMID Algorithm',cd.vmid_algo,'dim'],
-    ['VMID',         cd.vmid,     'blue'],
-    ['PIN Storage',  cd.pin_stored,'amber'],
-    ['PIN Hash (preview)', cd.pin_hash_preview, 'dim'],
-  ]);
-
-  toast(`Owner registered! VMID: ${r.vmid}`);
-}
-
-async function topupOwner() {
-  const uid = document.getElementById('topup-uid').value.toUpperCase();
-  const amount = parseFloat(document.getElementById('topup-amount').value);
-  if (!uid||!amount) { toast('Fill UID and amount','error'); return; }
-  const r = await api('/api/owner/topup', {uid, amount});
-  const el = document.getElementById('topup-result');
-  if (!r.ok) { el.innerHTML = `<span class="red">${r.message}</span>`; toast(r.message,'error'); return; }
-  el.innerHTML = `<span class="green">${r.message}</span>`;
-  toast(r.message);
-}
-
-async function closeAccount() {
-  const uid = document.getElementById('topup-uid').value.toUpperCase();
-  if (!uid||!confirm('Close account '+uid+'?')) return;
-  const r = await api('/api/owner/close', {uid});
-  const el = document.getElementById('topup-result');
-  if (!r.ok) { el.innerHTML = `<span class="red">${r.message}</span>`; toast(r.message,'error'); return; }
-  el.innerHTML = `<span class="amber">${r.message}</span>`;
-  toast(r.message, 'warn');
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   KIOSK
-═══════════════════════════════════════════════════════════════════════════ */
-window._kiosks = {};
-
-async function initKiosk() {
-  const kiosk_id  = document.getElementById('k-id').value.trim();
-  const fid       = document.getElementById('k-fid').value.toUpperCase();
-  const ascon_key_hex = document.getElementById('k-key').value.trim();
-  if (!kiosk_id||!fid||!ascon_key_hex) { toast('Fill kiosk ID, FID and ASCON key','error'); return; }
-
-  const r = await api('/api/kiosk/init', {kiosk_id, fid, ascon_key_hex});
-  const el = document.getElementById('kiosk-init-result');
-  if (!r.ok) { el.innerHTML = `<span class="red">${r.message}</span>`; toast(r.message,'error'); return; }
-
-  window._kiosks[kiosk_id] = true;
-  state.lastKioskID = kiosk_id;
-  document.getElementById('btn-gen-qr').disabled = false;
-  document.getElementById('pay-kiosk').value = kiosk_id;
-
-  el.innerHTML = `<span class="green">✓ ${r.message}</span>`;
-  document.getElementById('ov-kiosks').textContent = Object.keys(window._kiosks).length;
-  toast(r.message);
-}
-
-async function generateQR() {
-  const kiosk_id = document.getElementById('k-id').value.trim();
-  const r = await api('/api/kiosk/generate_qr', {kiosk_id});
-  if (!r.ok) { toast(r.message,'error'); return; }
-
-  state.lastQR = r.qr_payload;
-
-  // Render actual QR code
-  const display = document.getElementById('qr-display');
-  display.innerHTML = '<div class="qr-scan-overlay" id="qr-scan-overlay"></div>';
-  try {
-    new QRCode(display, {
-      text: r.qr_payload,
-      width: 180, height: 180,
-      colorDark: '#000000', colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
-    });
-  } catch(e) {
-    display.innerHTML += '<div class="qr-placeholder" style="color:#333;">QR rendered (text fallback)</div>';
-  }
-
-  document.getElementById('qr-payload-display').style.display = 'block';
-  document.getElementById('qr-payload-text').textContent = r.qr_payload;
-
-  document.getElementById('qr-gen-result').innerHTML =
-    `<span class="green">QR generated. Nonce: ${r.crypto_detail.nonce_hex.slice(0,16)}...</span>`;
-
-  // Show crypto detail
-  const cd = r.crypto_detail;
-  document.getElementById('qr-crypto-card').style.display='block';
-  document.getElementById('qr-crypto-detail').innerHTML = `
-    ${buildCryptoPanel(cd, [
-      ['Algorithm',       cd.algorithm,            'amber'],
-      ['Key (hex)',        cd.key_hex,              'dim'],
-      ['Nonce (hex)',      cd.nonce_hex,            'green'],
-      ['Associated Data', cd.associated_data,       'dim'],
-      ['Plaintext (FID)', cd.plaintext_str + ' → ' + cd.plaintext_hex, 'white'],
-      ['Ciphertext (hex)',cd.ciphertext_hex,        'blue'],
-      ['Auth Tag (hex)',   cd.tag_hex,              'purple'],
-      ['Nonce Note',       cd.nonce_note,           'dim'],
-      ['QR Encoding',      cd.qr_encoding,          'dim'],
-    ])}
-    <div style="margin-top:12px;">
-      <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:6px;">ASCON STATE — After Initialization (12-round p12):</div>
-      <div class="state-grid">${cd.state_after_init.map((w,i)=>`<div class="state-word"><span class="label">S[${i}]</span>${w}</div>`).join('')}</div>
-      <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin:8px 0 6px;">ASCON STATE — After AD (6-round p6):</div>
-      <div class="state-grid">${cd.state_after_ad.map((w,i)=>`<div class="state-word"><span class="label">S[${i}]</span>${w}</div>`).join('')}</div>
-    </div>
-  `;
-
-  toast('QR code generated with ASCON-128');
-}
-
-function simulateScan() {
-  const overlay = document.getElementById('qr-scan-overlay');
-  if (!overlay) return;
-  overlay.classList.add('scanning');
-  toast('Scanning QR code...');
-  setTimeout(()=>{ overlay.classList.remove('scanning'); toast('QR code scanned ✓'); }, 1400);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   PAYMENT
-═══════════════════════════════════════════════════════════════════════════ */
-async function initiatePayment() {
-  const btn = document.getElementById('btn-pay');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Processing...';
-
-  // Reset steps
-  for (let i=1;i<=6;i++) {
-    const s = document.getElementById('step-'+i);
-    s.className = 'pay-step';
-    s.querySelector('.step-detail').textContent = 'Waiting...';
-  }
-
-  const kiosk_id = document.getElementById('pay-kiosk').value.trim();
-  const vmid     = document.getElementById('pay-vmid').value.toUpperCase();
-  const pin      = document.getElementById('pay-pin').value;
-  const amount   = parseFloat(document.getElementById('pay-amount').value);
-
-  if (!kiosk_id||!vmid||!pin||!amount) {
-    toast('Fill all payment fields','error');
-    btn.disabled=false; btn.textContent='⚡ Pay Now'; return;
-  }
-
-  // Animate step 1 active immediately
-  setStep(1,'active','Scanning QR code...');
-  await sleep(300);
-
-  const r = await api('/api/pay', { kiosk_id, vmid, pin, amount });
-
-  btn.disabled=false; btn.textContent='⚡ Pay Now';
-
-  // Animate steps
-  if (r.steps) {
-    for (const s of r.steps) {
-      await sleep(350);
-      setStep(s.step, s.ok ? 'ok' : 'fail', s.detail);
-    }
-  }
-
-  if (r.ok && r.success) {
-    state.lastTxID = r.tx_id||'';
-    document.getElementById('refund-txid').value = state.lastTxID;
-    document.getElementById('refund-card').style.display = 'block';
-    toast('✓ Payment authorized — ₹'+amount.toFixed(2));
-  } else {
-    toast(r.message||'Payment failed', 'error');
-  }
-
-  // Show crypto detail
-  const cd = r.crypto_detail;
-  if (cd) {
-    document.getElementById('pay-crypto-card').style.display='block';
-    document.getElementById('pay-crypto-detail').innerHTML = buildCryptoPanel(cd, [
-      ['QR Nonce',          cd.qr_nonce.slice(0,32)+'...',         'dim'],
-      ['QR Ciphertext',     cd.qr_ct_hex,                          'blue'],
-      ['Decrypted FID',     cd.decrypted_fid,                      'green'],
-      ['PIN → SHA3-256',    cd.pin_sha3,                           'amber'],
-      ['Payload Nonce',     cd.payload_nonce,                      'dim'],
-      ['Payload Ciphertext',cd.payload_ct_preview,                 'blue'],
-      ['TX ID',             cd.grid_tx_id||'—',                    'purple'],
-      ['Block Hash',        cd.block_hash||'—',                    'purple'],
-    ]);
-  }
-
-  loadOverview();
-}
-
-function setStep(n, cls, detail) {
-  const el = document.getElementById('step-'+n);
-  el.className = 'pay-step ' + cls;
-  el.querySelector('.step-detail').textContent = detail;
-  const num = el.querySelector('.step-num');
-  if (cls==='ok')     num.textContent = '✓';
-  else if (cls==='fail') num.textContent = '✗';
-}
-
-async function triggerRefund() {
-  const tx_id = document.getElementById('refund-txid').value.trim();
-  if (!tx_id) { toast('Enter TX ID','error'); return; }
-  const r = await api('/api/refund', {tx_id, reason:'Hardware failure after successful payment'});
-  const el = document.getElementById('refund-result');
-  if (!r.ok) { el.innerHTML=`<span class="red">${r.message}</span>`; toast(r.message,'error'); return; }
-  el.innerHTML=`<span class="amber">${r.message}</span>`;
-  toast(r.message,'warn');
-  loadOverview();
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   BLOCKCHAIN
-═══════════════════════════════════════════════════════════════════════════ */
-async function loadBlockchain() {
-  const r = await api('/api/blockchain');
-  const badge = document.getElementById('chain-validity-badge');
-  if (r.chain_valid) {
-    badge.className = 'chain-valid ok';
-    badge.textContent = '● Chain Integrity: VALID ✓';
-  } else {
-    badge.className = 'chain-valid fail';
-    badge.textContent = '⚠ Chain Integrity: TAMPERED';
-  }
-
-  const container = document.getElementById('blockchain-container');
-  if (!r.blocks||r.blocks.length===0) {
-    container.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">No blocks yet. Complete a payment to create blocks.</div>';
-    return;
-  }
-
-  let html = '<div class="block-chain">';
-  r.blocks.forEach((b, idx) => {
-    if (idx>0) html += '<div class="block-connector"></div>';
-    const isRefund = b.dispute_flag;
-    const ts = new Date(b.timestamp*1000).toLocaleString();
-    html += `
-      <div class="block-item ${isRefund?'refund':'success'}">
-        <div class="block-header">
-          <span class="block-num">Block #${b.block_id}</span>
-          <span class="block-status ${isRefund?'refund':'success'}">${isRefund?'REFUND':'SUCCESS'}</span>
-          <span style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-left:auto;">${ts}</span>
-        </div>
-        <div class="block-fields">
-          <span class="k">TX ID</span>     <span class="v hash">${b.tx_id}</span>
-          <span class="k">Block Hash</span><span class="v hash">${b.block_hash}</span>
-          <span class="k">Prev Hash</span> <span class="v hash">${b.prev_hash}</span>
-          <span class="k">UID</span>       <span class="v">${b.uid}</span>
-          <span class="k">FID</span>       <span class="v">${b.fid}</span>
-          <span class="k">Amount</span>    <span class="v ${isRefund?'amber':'green'}">₹${b.amount.toFixed(2)}</span>
-        </div>
-      </div>`;
-  });
-  html += '</div>';
-  container.innerHTML = html;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   AUDIT LOGS
-═══════════════════════════════════════════════════════════════════════════ */
-async function loadLogs() {
-  const r = await api('/api/logs');
-  const container = document.getElementById('logs-container');
-  if (!r.logs||r.logs.length===0) {
-    container.innerHTML = '<div style="color:var(--text-dim);">No logs yet.</div>';
-    return;
-  }
-  const eventColor = {
-    PAYMENT_SUCCESS:'green', AUTH_FAIL:'red', FRANCHISE_REGISTERED:'blue',
-    USER_REGISTERED:'blue', TOP_UP:'amber', REFUND_PROCESSED:'amber', ACCOUNT_CLOSED:'red'
-  };
-  let html = '';
-  r.logs.forEach(l => {
-    const ts = new Date(l.timestamp*1000).toLocaleString();
-    const col = eventColor[l.event]||'dim';
-    html += `<div style="display:grid;grid-template-columns:170px 170px 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);align-items:baseline;">
-      <span style="color:var(--text-dim);font-size:10px;">${ts}</span>
-      <span class="${col}" style="font-size:10px;font-weight:700;">${l.event}</span>
-      <span style="color:var(--text-mono);font-size:10px;word-break:break-all;">${l.details||''}</span>
-    </div>`;
-  });
-  container.innerHTML = html;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   QUANTUM
-═══════════════════════════════════════════════════════════════════════════ */
-async function runQuantumAttack() {
-  const btn = document.getElementById('btn-quantum');
-  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>Running Shor\'s...';
-  document.getElementById('shor-steps').style.display='flex';
-  document.getElementById('shor-steps').innerHTML='';
-  document.getElementById('attack-banner').classList.remove('show');
-
-  const vmid = document.getElementById('q-vmid').value;
-  const pin  = document.getElementById('q-pin').value;
-  const r = await api('/api/quantum/attack', {vmid, pin});
-
-  btn.disabled=false; btn.textContent='⚛ Execute Shor\'s Algorithm';
-
-  if (!r.ok) { toast(r.message,'error'); return; }
-
-  // Summary card
-  document.getElementById('quantum-summary').innerHTML = `
-    <div class="info-row"><span class="label">RSA Modulus N</span><span class="value mono">${r.N}</span></div>
-    <div class="info-row"><span class="label">Public Exponent e</span><span class="value mono">${r.e}</span></div>
-    <div class="info-row"><span class="label">Factors found</span><span class="value green mono">p=${r.p}, q=${r.q}</span></div>
-    <div class="info-row"><span class="label">True d</span><span class="value mono">${r.true_d}</span></div>
-    <div class="info-row"><span class="label">Recovered d</span><span class="value ${r.true_d===r.recovered_d?'green':'red'} mono">${r.recovered_d}</span></div>
-    <div class="info-row"><span class="label">Time</span><span class="value">${r.elapsed_ms.toFixed(2)} ms</span></div>
-    <div class="info-row"><span class="label">Attack</span><span class="badge ${r.attack_success?'badge-red':'badge-green'}">${r.attack_success?'SUCCEEDED':'FAILED'}</span></div>
-  `;
-
-  // Animate steps
-  const stepsEl = document.getElementById('shor-steps');
-  for (let i=0; i<r.steps.length; i++) {
-    const s = r.steps[i];
-    const div = document.createElement('div');
-    div.className = 'shor-step';
-    div.innerHTML = `<div class="s-label">Step ${s.step}: ${s.label}</div>
-      <div class="s-detail">${s.detail}</div>
-      <div class="s-math">${s.math}</div>`;
-    stepsEl.appendChild(div);
-    await sleep(200);
-    div.classList.add('visible');
-  }
-
-  if (r.attack_success) {
-    await sleep(400);
-    document.getElementById('ab-recovered').textContent = r.decrypted;
-    document.getElementById('attack-banner').classList.add('show');
-    toast('⚠ RSA broken by Shor\'s Algorithm!','warn');
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   ASCON DEMO
-═══════════════════════════════════════════════════════════════════════════ */
-async function runAsconDemo() {
-  // We'll call the QR generation endpoint with a dummy kiosk to get ASCON internals
-  // but also show a direct ASCON walkthrough from scratch using the kiosk endpoint
-  const pt = document.getElementById('ascon-pt').value || 'HelloASCON';
-  const kiosk_id = state.lastKioskID;
-  if (!kiosk_id) {
-    toast('Provision a kiosk first to see live ASCON internals','warn');
-    return;
-  }
-
-  const r = await api('/api/kiosk/generate_qr', {kiosk_id});
-  if (!r.ok) { toast(r.message,'error'); return; }
-
-  const cd = r.crypto_detail;
-  document.getElementById('ascon-walkthrough').style.display='block';
-
-  document.getElementById('ascon-detail').innerHTML = buildCryptoPanel(cd, [
-    ['Algorithm',       cd.algorithm,    'amber'],
-    ['Key (128-bit)',   cd.key_hex,      'green'],
-    ['Nonce (128-bit)', cd.nonce_hex,    'blue'],
-    ['Plaintext',       cd.plaintext_str + ' (' + cd.plaintext_hex+')', 'white'],
-    ['Associated Data', cd.associated_data, 'dim'],
-    ['Ciphertext',      cd.ciphertext_hex, 'blue'],
-    ['Auth Tag',        cd.tag_hex,      'purple'],
-    ['Full CT+Tag',     cd.full_ct_hex,  'dim'],
-    ['Init Rounds',     String(cd.permutation_rounds_init), 'dim'],
-    ['Enc Rounds',      String(cd.permutation_rounds_enc),  'dim'],
-  ]);
-
-  document.getElementById('ascon-states').innerHTML = `
-    <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:6px;">
-      After IV+Key+Nonce load (before p12):
-    </div>
-    <div class="state-grid">${cd.state_initial.map((w,i)=>`<div class="state-word"><span class="label">S[${i}]</span>${w}</div>`).join('')}</div>
-
-    <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin:12px 0 6px;">
-      After p12 + key whitening (Initialization complete):
-    </div>
-    <div class="state-grid">${cd.state_after_init.map((w,i)=>`<div class="state-word"><span class="label">S[${i}]</span>${w}</div>`).join('')}</div>
-
-    <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin:12px 0 6px;">
-      After Associated Data p6 + domain separation bit:
-    </div>
-    <div class="state-grid">${cd.state_after_ad.map((w,i)=>`<div class="state-word"><span class="label">S[${i}]</span>${w}</div>`).join('')}</div>
-
-    <div style="margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--text-dim);">
-      Each state transition: <span style="color:var(--amber);">S-box (5-bit bitsliced)</span> → 
-      <span style="color:var(--blue);">Linear diffusion layer</span>. 
-      After all plaintext blocks: <span style="color:var(--purple);">p12 finalization → 128-bit authentication tag.</span>
-    </div>
-  `;
-
-  toast('ASCON state shown for latest QR generation');
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   HELPERS
-═══════════════════════════════════════════════════════════════════════════ */
-function buildCryptoPanel(cd, rows) {
-  const rowsHtml = rows.map(([k, v, cls='green']) =>
-    `<div class="crypto-row">
-       <div class="crypto-key">${k}</div>
-       <div class="crypto-val ${cls}">${v}</div>
-     </div>`
-  ).join('');
-  return `<div class="crypto-panel">
-    <div class="crypto-panel-header">Cryptographic Internals</div>
-    ${rowsHtml}
-  </div>`;
-}
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-// Start
-init();
-</script>
+<!-- Application logic -->
+<script src="app.js"></script>
 </body>
 </html>
