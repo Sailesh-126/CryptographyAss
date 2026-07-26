@@ -270,4 +270,8 @@ This demonstrates why ASCON (symmetric AEAD) replaces RSA in this system.
 
 ## Team Members
 
-*(Fill in your team details here)*
+Vishisht TB - 2023A7PS0042H  
+Harsh Gunda - 2023AAPS0246H  
+Sailesh Nichenametla - 2023A7PS0147H  
+Aditya Prakash Jois - 2023A7PS0126H  
+Mohammed Zeeshan Valappil - 2023AAPS0244H
